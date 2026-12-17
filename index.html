@@ -1,0 +1,355 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HCL Penguin Demo</title>
+<style>
+  :root{
+    --bg:#020811;
+    --panel:#071321;
+    --panel2:#0b1b2c;
+    --blue:#0aa8ff;
+    --blue2:#005eff;
+    --gold:#ffc928;
+    --green:#20d45a;
+    --text:#f5f8ff;
+    --muted:#8aa0b8;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;
+    background:
+      radial-gradient(circle at 50% 30%, rgba(0,91,255,.18), transparent 35%),
+      linear-gradient(180deg,#01050b,#06101a 58%,#01050b);
+    color:var(--text);
+    font-family:Arial, Helvetica, sans-serif;
+    overflow-x:hidden;
+    min-height:100vh;
+  }
+  .wrap{max-width:1500px;margin:auto;padding:18px;position:relative;z-index:2}
+  header{display:grid;grid-template-columns:1fr 1.2fr 1fr;align-items:center;gap:16px}
+  .logo{font-size:44px;font-weight:900;font-style:italic;letter-spacing:-3px;
+    background:linear-gradient(#fff,#3ab8ff 55%,#004dba);-webkit-background-clip:text;color:transparent}
+  .sub{font-size:13px;letter-spacing:1px}
+  .jackpot,.wallet,.card{
+    background:rgba(3,10,18,.88);border:1px solid rgba(70,170,255,.24);border-radius:18px;
+    box-shadow:inset 0 0 25px rgba(0,100,255,.06);
+  }
+  .jackpot{text-align:center;padding:10px;border-color:rgba(255,201,40,.6);box-shadow:0 0 24px rgba(255,175,0,.18)}
+  .jackpot .value{font-size:40px;color:var(--gold);font-weight:900}
+  .wallet{justify-self:end;padding:15px 22px;font-size:20px}
+  .topbar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+  .status{padding:13px;border:1px solid #17304b;background:#07111e;border-radius:10px;text-align:center}
+  .live{color:#31dc69;font-weight:700}
+  .main{display:grid;grid-template-columns:1.15fr .6fr;gap:18px}
+  .game{padding:18px}
+  .counter-label{text-align:center;color:#29baff;font-weight:800;font-size:22px}
+  .counter{
+    margin:12px auto;
+    max-width:900px;
+    padding:18px 20px;
+    font-size:clamp(48px,7vw,105px);
+    font-weight:900;
+    letter-spacing:6px;
+    text-align:center;
+    color:#2eb7ff;
+    background:#04111f;
+    border:1px solid #087eff;
+    border-radius:18px;
+    text-shadow:0 0 12px #006cff,0 0 26px #006cff;
+    box-shadow:0 0 30px rgba(0,113,255,.28), inset 0 0 30px rgba(0,70,255,.16);
+    transition:.12s;
+  }
+  .counter.pulse{transform:scale(1.018);filter:brightness(1.35)}
+  .next{text-align:center;font-size:24px;font-weight:800}
+  .next span{color:var(--gold)}
+  .countdown-title{text-align:center;color:var(--gold);font-size:22px;font-weight:900;margin:16px 0 8px}
+  .barbox{padding:18px;border-radius:16px;background:#06111d;border:1px solid #1c3856}
+  .track{height:18px;background:#102337;border-radius:999px;overflow:hidden;position:relative}
+  .bar{height:100%;width:100%;border-radius:999px;background:linear-gradient(90deg,#0aa8ff,#65e4ff,#ffe45c,#ff8a00);transition:width .12s linear}
+  .marks{display:flex;justify-content:space-between;margin-top:10px;color:#cdd7e4;font-weight:700}
+  .centerline{display:grid;grid-template-columns:180px 1fr 180px;gap:22px;align-items:center;margin-top:18px}
+  .smallcard{text-align:center;padding:20px;background:#071321;border:1px solid #1c4668;border-radius:16px}
+  .smallcard strong{display:block;font-size:34px;color:#3bc9ff}
+  .hit{
+    width:260px;height:260px;border-radius:50%;margin:auto;display:grid;place-items:center;
+    font-size:62px;font-weight:900;color:#fff;cursor:pointer;user-select:none;
+    background:radial-gradient(circle at 50% 35%,#143a70,#07152a 65%);
+    border:8px solid #0aa8ff;
+    box-shadow:0 0 22px #008eff,0 0 65px #004cff,inset 0 0 35px #005cff;
+    transition:.12s;
+  }
+  .hit:hover{transform:scale(1.025)}
+  .hit:active{transform:scale(.98)}
+  .controls{text-align:center;margin-top:16px}
+  button{
+    background:linear-gradient(#24db58,#0b9b36);color:#fff;border:0;border-radius:10px;
+    padding:14px 28px;font-size:18px;font-weight:800;cursor:pointer;
+  }
+  button.secondary{background:linear-gradient(#1378ef,#074aaa);margin-left:8px}
+  .sidebar{padding:16px}
+  .winner{
+    min-height:260px;padding:22px;text-align:center;border:1px solid rgba(255,201,40,.55);
+    background:radial-gradient(circle at 50% 20%,rgba(255,180,0,.25),#0c0d10 65%);
+    border-radius:18px;box-shadow:0 0 30px rgba(255,180,0,.14);
+  }
+  .winner h2{font-size:35px;color:var(--gold);margin:8px}
+  .winner .amount{font-size:76px;color:var(--gold);font-weight:900}
+  .winner.idle{opacity:.68}
+  .recent{margin-top:14px;padding:16px}
+  .row{display:grid;grid-template-columns:70px 1fr 110px 70px;gap:8px;padding:12px 4px;border-bottom:1px solid #12263b}
+  .money{color:var(--gold);font-weight:800}
+  .time{color:#40db68}
+  .foot{margin-top:16px;padding:14px;text-align:center;color:#9cb0c3}
+  .coin{
+    position:fixed;top:-60px;z-index:1;width:30px;height:30px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#fff8a8,#ffc928 40%,#c17800 78%);
+    border:2px solid #ffd95b;box-shadow:0 0 12px rgba(255,185,0,.7);
+    color:#7a4a00;font-weight:900;display:grid;place-items:center;
+    animation:fall linear forwards;
+  }
+  @keyframes fall{
+    0%{transform:translateY(-80px) rotate(0deg) scale(var(--s));opacity:0}
+    8%{opacity:1}
+    100%{transform:translateY(115vh) rotate(980deg) scale(var(--s));opacity:.15}
+  }
+  .flash{position:fixed;inset:0;background:rgba(255,194,0,.85);z-index:20;pointer-events:none;animation:flash .7s forwards}
+  @keyframes flash{0%{opacity:0}15%{opacity:1}100%{opacity:0}}
+  .burst{animation:boom .7s ease}
+  @keyframes boom{0%{transform:scale(.9)}35%{transform:scale(1.08)}100%{transform:scale(1)}}
+  .announce{
+    position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);
+    z-index:25;background:rgba(4,8,14,.96);border:2px solid var(--gold);
+    border-radius:24px;padding:28px 45px;text-align:center;box-shadow:0 0 80px rgba(255,190,0,.45);
+    display:none;
+  }
+  .announce.show{display:block;animation:pop .6s ease}
+  .announce h1{color:var(--gold);font-size:55px;margin:0}
+  .announce .big{font-size:90px;color:var(--gold);font-weight:900}
+  @keyframes pop{0%{transform:translate(-50%,-50%) scale(.65);opacity:0}100%{transform:translate(-50%,-50%) scale(1);opacity:1}}
+  @media(max-width:900px){
+    header,.main,.centerline{grid-template-columns:1fr}
+    .wallet{justify-self:stretch;text-align:center}
+    .topbar{grid-template-columns:1fr 1fr}
+    .hit{width:210px;height:210px}
+    .counter{letter-spacing:2px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><div class="logo">HCL</div><div class="sub">HIT COUNTER LOTTERY</div></div>
+    <div class="jackpot"><div>JACKPOT</div><div class="value">£250,000</div><div>HIT 1,000,000</div></div>
+    <div class="wallet">WALLET &nbsp; <strong>£125.50</strong></div>
+  </header>
+
+  <div class="topbar">
+    <div class="status live">● SIMULATION</div>
+    <div class="status">DEMO PLAYERS</div>
+    <div class="status"><span id="roundHits">847,900</span> HITS THIS ROUND</div>
+    <div class="status">DEMO MODE</div>
+  </div>
+
+  <div class="main">
+    <section class="card game">
+      <div class="counter-label">CURRENT HIT</div>
+      <div id="counter" class="counter">000,847,900</div>
+      <div class="next">NEXT £250 PRIZE IN <span id="remainingText">100 HITS</span></div>
+      <div class="countdown-title" id="modeText">⚡ FINAL COUNTDOWN ⚡</div>
+
+      <div class="barbox">
+        <div class="track"><div id="bar" class="bar"></div></div>
+        <div class="marks"><span>100</span><span>75</span><span>50</span><span>25</span><span>10</span><span>0</span></div>
+      </div>
+
+      <div class="centerline">
+        <div class="smallcard">YOU HAVE<strong>32</strong>HITS</div>
+        <div id="hitBtn" class="hit">HIT</div>
+        <div class="smallcard">NEXT PRIZE<strong>£250</strong>LIVE</div>
+      </div>
+
+      <div class="controls">
+        <button id="demoBtn">RUN FINAL 100</button>
+        <button id="resetBtn" class="secondary">RESET DEMO</button>
+      </div>
+    </section>
+
+    <aside class="card sidebar">
+      <div id="winnerCard" class="winner idle">
+        <h2>SIMULATED WINNER</h2>
+        <div class="amount">£250</div>
+        <div id="winnerName">WAITING...</div>
+        <div id="winnerHit">NEXT HIT 848,000</div>
+      </div>
+      <div class="card recent">
+        <h3>SIMULATED WINNERS</h3>
+        <div id="recentRows">
+          <div class="row"><span class="money">£250</span><span>M***2</span><span>Hit 847,000</span><span class="time">1m</span></div>
+          <div class="row"><span class="money">£1,000</span><span>R***9</span><span>Hit 840,000</span><span class="time">7m</span></div>
+          <div class="row"><span class="money">£100</span><span>J***5</span><span>Hit 838,500</span><span class="time">9m</span></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <div class="card foot">HCL — THE GAME OF PRECISION TIMING · DEMO ONLY</div>
+</div>
+
+<div id="announce" class="announce">
+  <h1>WINNER!</h1>
+  <div class="big">£250</div>
+  <div id="announcePlayer">PLAYER E***7</div>
+  <div>HIT 848,000</div>
+</div>
+
+<script>
+(() => {
+  const counterEl = document.getElementById('counter');
+  const remainingEl = document.getElementById('remainingText');
+  const bar = document.getElementById('bar');
+  const demoBtn = document.getElementById('demoBtn');
+  const resetBtn = document.getElementById('resetBtn');
+  const winnerCard = document.getElementById('winnerCard');
+  const winnerName = document.getElementById('winnerName');
+  const winnerHit = document.getElementById('winnerHit');
+  const recentRows = document.getElementById('recentRows');
+  const announce = document.getElementById('announce');
+  const announcePlayer = document.getElementById('announcePlayer');
+  const roundHits = document.getElementById('roundHits');
+  const modeText = document.getElementById('modeText');
+
+  let current = 847900;
+  const target = 848000;
+  let running = false;
+  let runId = 0;
+  let coinTimer;
+  const hitBtn = document.getElementById("hitBtn");
+  let stopped = false;
+  const names = ['E***7','A***8','M***2','K***1','T***3','J***5','R***9'];
+
+  function fmt(n){ return String(n).padStart(9,'0').replace(/\B(?=(\d{3})+(?!\d))/g,','); }
+  function fmtPlain(n){ return n.toLocaleString('en-GB'); }
+
+  function update(){
+    const left = Math.max(0,target-current);
+    counterEl.textContent = fmt(current);
+    roundHits.textContent = fmtPlain(current);
+    remainingEl.textContent = left + (left === 1 ? ' HIT' : ' HITS');
+    bar.style.width = Math.max(0, Math.min(100, 100 - left)) + '%';
+    
+    if(left <= 10) modeText.textContent = '🔥 LAST ' + left + ' 🔥';
+    else if(left <= 25) modeText.textContent = '⚡ FINAL 25 ⚡';
+    else if(left <= 50) modeText.textContent = '⚡ FINAL 50 ⚡';
+    else if(left <= 75) modeText.textContent = '⚡ FINAL 75 ⚡';
+    else modeText.textContent = '⚡ FINAL COUNTDOWN ⚡';
+  }
+
+  function delayFor(left){
+    if(left > 75) return 190;
+    if(left > 50) return 125;
+    if(left > 25) return 82;
+    if(left > 10) return 52;
+    return 35;
+  }
+
+  function spawnCoin(burst=false){
+    const c = document.createElement('div');
+    c.className='coin';
+    c.textContent='£';
+    c.style.left=(Math.random()*100)+'vw';
+    c.style.setProperty('--s', (0.55+Math.random()*1.3).toFixed(2));
+    c.style.animationDuration=(burst ? 1.2+Math.random()*1.5 : 4+Math.random()*5)+'s';
+    if(burst) c.style.top=(-20-Math.random()*250)+'px';
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(),10000);
+  }
+
+  function startBackgroundCoins(){
+    clearInterval(coinTimer);
+    coinTimer=setInterval(()=>spawnCoin(false),420);
+  }
+
+  function win(){
+    running=false;
+    const player=names[Math.floor(Math.random()*names.length)];
+    winnerCard.classList.remove('idle');
+    winnerCard.classList.add('burst');
+    winnerName.textContent='PLAYER '+player;
+    winnerHit.textContent='HIT '+fmtPlain(target);
+    announcePlayer.textContent='PLAYER '+player;
+
+    const flash=document.createElement('div');
+    flash.className='flash';
+    document.body.appendChild(flash);
+    setTimeout(()=>flash.remove(),800);
+
+    for(let i=0;i<90;i++) setTimeout(()=>spawnCoin(true),i*18);
+
+    announce.classList.add('show');
+    setTimeout(()=>announce.classList.remove('show'),2800);
+
+    const row=document.createElement('div');
+    row.className='row';
+    row.innerHTML='<span class="money">£250</span><span>'+player+'</span><span>Hit '+fmtPlain(target)+'</span><span class="time">Now</span>';
+    recentRows.prepend(row);
+
+    setTimeout(()=>winnerCard.classList.remove('burst'),900);
+  }
+
+  async function runDemo(){
+    if(running) return;
+    running=true;
+    stopped=false;
+    hitBtn.textContent="HIT";
+    const thisRun = ++runId;
+    current=847900;
+    update();
+
+    while(current<target && running){
+      const left=target-current;
+      await new Promise(r=>setTimeout(r,delayFor(left)));
+      if (!running || thisRun !== runId) return;
+      current++;
+      update();
+      if(left<=25 && Math.random()>.62) spawnCoin(false);
+    }
+    if(running && thisRun === runId && current===target) { running=false; winnerName.textContent="SIMULATED TARGET REACHED"; modeText.textContent="ROUND COMPLETE — REPLAY"; hitBtn.textContent="REPLAY"; }
+  }
+
+  demoBtn.addEventListener('click',runDemo);
+  resetBtn.addEventListener('click',()=>{
+    running=false;
+    ++runId;
+    announce.classList.remove('show');
+    winnerCard.classList.remove('burst');
+    current=847900;
+    winnerCard.classList.add('idle');
+    winnerName.textContent='WAITING...';
+    winnerHit.textContent='NEXT HIT 848,000';
+    update();
+    runDemo();
+  });
+  document.getElementById('hitBtn').setAttribute('role','button');
+  document.getElementById('hitBtn').tabIndex = 0;
+  function manualHit(){
+    if(!running){runDemo();return;}
+    running=false; ++runId; stopped=true;
+    hitBtn.textContent='REPLAY';
+    modeText.textContent='YOUR HIT: '+fmtPlain(current);
+    winnerName.textContent='YOUR DEMO HIT';
+    winnerHit.textContent='HIT '+fmtPlain(current);
+    if(current===target) win();
+  }
+  document.getElementById('hitBtn').addEventListener('click',manualHit);
+  document.getElementById('hitBtn').addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();manualHit();}});
+
+  startBackgroundCoins();
+  update();
+  runDemo();
+})();
+</script>
+</body>
+</html>
